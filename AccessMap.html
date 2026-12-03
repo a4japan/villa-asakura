@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<title>ACCESS MAP | Villa Asakura</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Italiana&amp;family=Shippori+Mincho+B1:wght@400;600&amp;family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  button, [role="button"], select, summary { min-height: 2.25rem; }
+  :root{
+    --paper:#F2F1EE; --paper2:#EAE6DB; --card:#FDFCFA; --ink:#111315; --ink-soft:#4B5154;
+    --line:#D8D2C2; --sea:#23485A; --sea-deep:#12242F; --sea-pale:#DFE7EA;
+    --amber:#23485A; --amber-pale:#EFE9DC; --route:#C0731F; --route-sea:#23485A;
+    --shadow:0 10px 30px rgba(20,40,45,.10);
+  }
+  
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:"Zen Kaku Gothic New",system-ui,sans-serif;font-size:16px;line-height:1.75;
+    -webkit-font-smoothing:antialiased}
+  .serif{font-family:"Shippori Mincho B1",serif}
+  img{max-width:100%;display:block}
+  a{color:var(--sea)}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+
+  /* ---------- hero ---------- */
+  .hero{padding:44px 0 8px}
+  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:28px;align-items:end}
+  .kicker{font-size:.78rem;letter-spacing:.22em;font-weight:700;color:var(--sea);margin:0 0 10px}
+  h1{font-family:"Shippori Mincho B1",serif;font-size:clamp(1.9rem,5.2vw,3.1rem);line-height:1.25;margin:0 0 14px;font-weight:700}
+  h1 .thin{display:block;font-size:.52em;letter-spacing:.08em;color:var(--ink-soft);margin-top:8px;font-weight:600}
+  .lead{color:var(--ink-soft);margin:0;max-width:34em}
+  .hero-photo{border-radius:6px;overflow:hidden;box-shadow:var(--shadow)}
+  .hero-photo img{width:100%;height:100%;object-fit:cover;aspect-ratio:4/3}
+  .hero-stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 16px;min-width:128px}
+  .stat b{font-family:"Shippori Mincho B1",serif;font-size:1.35rem;display:block;line-height:1.2}
+  .stat span{font-size:.78rem;color:var(--ink-soft)}
+
+  /* ---------- map ---------- */
+  .map-section{padding:34px 0 6px}
+  .map-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;margin-bottom:6px}
+  .map-head h2{font-family:"Shippori Mincho B1",serif;font-size:clamp(1.35rem,3.4vw,1.9rem);margin:0}
+  .map-head p{margin:0;color:var(--ink-soft);font-size:.92rem}
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 12px}
+  .chip{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);
+    border-radius:999px;padding:8px 18px;font:inherit;font-size:.88rem;font-weight:500;cursor:pointer;min-height:2.5rem}
+  .chip[aria-pressed="true"]{background:var(--sea-deep);border-color:var(--sea-deep);color:#f5f1e8}
+  
+  .chip:focus-visible,.node:focus-visible,.card:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+  .map-shell{background:linear-gradient(180deg,var(--sea-pale),var(--card) 78%);border:1px solid var(--line);
+    border-radius:8px;box-shadow:var(--shadow);overflow:hidden}
+  .map-scroll{overflow:hidden}
+  svg.map{width:100%;height:auto;display:block}
+  .coast{fill:var(--paper2)}
+  .sea-label{font-size:15px;letter-spacing:.5em;fill:var(--sea);opacity:.75;font-weight:700}
+  .land-label{font-size:12px;letter-spacing:.3em;fill:var(--ink-soft)}
+  .route{fill:none;stroke:var(--route);stroke-width:2.4;stroke-linecap:round;opacity:.28;
+    transition:opacity .3s}
+  .route.ferry{stroke:var(--route-sea);stroke-dasharray:7 7}
+  .route.draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 1.4s ease forwards}
+  .route.ferry.draw{animation:drawf 1.4s ease forwards}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  @keyframes drawf{to{stroke-dashoffset:0}}
+  .route.active{opacity:1;stroke-width:3.6}
+  .route.dim{opacity:.06}
+  .node{cursor:pointer}
+  .node circle.pin{fill:var(--card);stroke:var(--sea-deep);stroke-width:2}
+  .node.island circle.pin{stroke:var(--sea)}
+  .node text{font-size:15px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px}
+  .node .sub{font-size:11px;font-weight:500;fill:var(--ink-soft)}
+  .node.active circle.pin{fill:var(--amber);stroke:var(--amber)}
+  .node.active text{fill:var(--ink)}
+  .node.hidden-node{display:none}
+  .home-pin circle.core{fill:var(--amber)}
+  .home-ring{fill:none;stroke:var(--amber);stroke-width:2;opacity:.7;transform-origin:center;transform-box:fill-box;animation:pulse 2.6s ease-out infinite}
+  @keyframes pulse{0%{transform:scale(.55);opacity:.8}70%{transform:scale(1.5);opacity:0}100%{opacity:0}}
+  @media (prefers-reduced-motion: reduce){
+    .route.draw{animation:none;stroke-dashoffset:0}
+    .home-ring{animation:none;opacity:.35}
+    html{scroll-behavior:auto}
+  }
+  .map-foot{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;
+    padding:12px 18px;border-top:1px solid var(--line);background:var(--card);font-size:.82rem;color:var(--ink-soft)}
+  .legend{display:flex;gap:18px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:26px;height:0;border-top:3px solid var(--route);vertical-align:middle;margin-right:6px}
+  .legend i.sea{border-top:3px dashed var(--route-sea)}
+  .replay{appearance:none;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:6px;
+    padding:6px 14px;font:inherit;font-size:.85rem;cursor:pointer}
+
+  /* ---------- detail + list ---------- */
+  .below{display:grid;grid-template-columns:380px 1fr;gap:22px;padding:22px 0 8px;align-items:start}
+  .detail{background:var(--sea-deep);color:#f3efe3;border-radius:8px;padding:24px;position:sticky;top:16px;box-shadow:var(--shadow)}
+  
+  .detail .d-kicker{font-size:.75rem;letter-spacing:.2em;opacity:.75;margin:0 0 6px;font-weight:700}
+  .detail h3{font-family:"Shippori Mincho B1",serif;font-size:1.5rem;margin:0 0 4px;line-height:1.35}
+  .detail .d-time{font-family:"Shippori Mincho B1",serif;font-size:2rem;margin:10px 0 2px;line-height:1.15}
+  .detail .d-time small{font-size:.95rem}
+  .detail .d-how{margin:0 0 12px;opacity:.92;font-size:.94rem}
+  .detail .d-desc{margin:0 0 18px;font-size:.94rem;opacity:.92}
+  .detail a.d-link{display:inline-flex;align-items:center;gap:8px;background:#F2F1EE;color:#111315;
+    text-decoration:none;font-weight:700;border-radius:6px;padding:10px 18px;font-size:.92rem;min-height:2.75rem}
+  .detail a.d-link:hover{filter:brightness(1.07)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+  .card{appearance:none;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:8px;
+    padding:16px 18px;cursor:pointer;font:inherit;color:var(--ink);width:100%}
+  .card:hover{border-color:var(--sea)}
+  .card[aria-pressed="true"]{border-color:var(--amber);box-shadow:0 0 0 2px var(--amber) inset}
+  .card .c-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .card h4{font-family:"Shippori Mincho B1",serif;font-size:1.06rem;margin:0}
+  .card .c-time{font-weight:700;color:var(--amber);white-space:nowrap;font-size:.95rem}
+  .card p{margin:6px 0 0;font-size:.86rem;color:var(--ink-soft);line-height:1.6}
+  .card .c-tag{display:inline-block;margin-top:10px;font-size:.72rem;font-weight:700;letter-spacing:.08em;
+    background:var(--sea-pale);color:var(--sea-deep);border-radius:999px;padding:3px 10px}
+  
+  .card.is-hidden{display:none}
+
+  /* ---------- photo stage ---------- */
+  .photo-stage{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:8px;
+    box-shadow:var(--shadow);overflow:hidden}
+  .photo-head{padding:20px 22px 0}
+  .photo-head h3{font-family:"Shippori Mincho B1",serif;font-size:1.3rem;margin:0 0 2px}
+  .photo-head p{margin:0;color:var(--ink-soft);font-size:.9rem}
+  .photo-tabs{display:flex;flex-wrap:wrap;gap:8px;padding:14px 22px 0}
+  .photo-tab{appearance:none;border:1px solid var(--line);background:var(--paper);color:var(--ink);
+    border-radius:999px;padding:7px 16px;font:inherit;font-size:.88rem;font-weight:500;cursor:pointer;min-height:2.5rem}
+  .photo-tab[aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:#fff8ec;font-weight:700}
+  .photo-tab:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+  .photo-body{display:grid;grid-template-columns:1.55fr 1fr;gap:0;align-items:stretch;margin-top:16px;
+    border-top:1px solid var(--line)}
+  .photo-view{border-right:1px solid var(--line);display:flex}
+  .photo-figure{margin:0;display:flex;flex-direction:column;width:100%}
+  .photo-figure.hide{display:none}
+  .photo-main{position:relative;display:flex;flex:1}
+  .photo-main img{width:100%;flex:1;min-height:320px;object-fit:cover}
+  .photo-nav{position:absolute;top:50%;transform:translateY(-50%);width:2.75rem;height:2.75rem;border-radius:50%;
+    border:1px solid rgba(255,255,255,.55);background:rgba(10,35,45,.55);color:#fff;font-size:1.55rem;line-height:1;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 0 3px}
+  .photo-nav:hover{background:rgba(10,35,45,.82)}
+  .photo-nav.prev{left:12px}
+  .photo-nav.next{right:12px}
+  .photo-nav:focus-visible,.photo-thumb:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+  .photo-count{position:absolute;right:12px;bottom:10px;background:rgba(10,35,45,.62);color:#fff;
+    font-size:.78rem;font-weight:700;border-radius:999px;padding:2px 12px;letter-spacing:.1em}
+  .photo-thumbs{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;background:var(--paper2)}
+  .photo-thumb{appearance:none;border:2px solid transparent;border-radius:6px;padding:0;cursor:pointer;
+    background:none;flex:0 0 auto;line-height:0;min-height:0}
+  .photo-thumb img{width:78px;height:52px;object-fit:cover;border-radius:4px}
+  .photo-thumb[aria-pressed="true"]{border-color:var(--amber)}
+  .photo-caption{background:var(--sea-deep);color:#f3efe3;padding:10px 16px 12px;display:flex;flex-wrap:wrap;
+    gap:2px 14px;align-items:baseline;justify-content:space-between}
+  
+  .photo-caption b{font-size:.9rem;font-weight:500}
+  .photo-caption span{font-size:.72rem;opacity:.8;white-space:nowrap}
+  .photo-empty{display:none;padding:36px 24px;text-align:center;color:var(--ink-soft);align-items:center;
+    justify-content:center;width:100%;min-height:340px;background:var(--sea-pale);font-size:.95rem}
+  .photo-empty.show{display:flex}
+  .photo-side{padding:20px 22px 22px;background:var(--paper2)}
+  .photo-side h4{font-family:"Shippori Mincho B1",serif;font-size:1.45rem;margin:0 0 2px}
+  .photo-side .p-from{margin:0 0 10px;color:var(--amber);font-weight:700;font-size:.9rem}
+  .photo-side .p-desc{margin:0 0 14px;font-size:.93rem;color:var(--ink-soft)}
+  .photo-facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+  .photo-facts div{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 12px}
+  .photo-facts b{font-family:"Shippori Mincho B1",serif;display:block;font-size:1.05rem;line-height:1.3}
+  .photo-facts span{font-size:.72rem;color:var(--ink-soft)}
+  .photo-side .p-spots-title{font-size:.78rem;font-weight:700;letter-spacing:.14em;color:var(--sea);margin:0 0 8px}
+  .p-spots{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .p-spots li{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 14px}
+  .p-spots b{font-size:.92rem;display:block}
+  .p-spots span{display:block;font-size:.8rem;color:var(--ink-soft);line-height:1.55}
+  .photo-note{margin:14px 0 0;font-size:.76rem;color:var(--ink-soft);line-height:1.6}
+  .detail .d-photo{margin:0 0 14px}
+  .detail .d-photo button{appearance:none;border:1px solid rgba(245,241,232,.55);background:transparent;color:inherit;
+    border-radius:6px;padding:8px 14px;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer}
+  .detail .d-photo button:hover{background:rgba(245,241,232,.14)}
+  @media (max-width:860px){
+    .photo-body{grid-template-columns:1fr}
+    .photo-view{border-right:none;border-bottom:1px solid var(--line)}
+    .photo-main img{min-height:230px}
+    .photo-empty{min-height:220px}
+  }
+
+  /* ---------- courses ---------- */
+  .courses{padding:40px 0 6px}
+  .courses h2,.howto h2{font-family:"Shippori Mincho B1",serif;font-size:clamp(1.35rem,3.4vw,1.9rem);margin:0 0 6px}
+  .courses .sub{color:var(--ink-soft);margin:0 0 20px}
+  .course-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .course{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;box-shadow:var(--shadow)}
+  .course img{width:100%;height:170px;object-fit:cover}
+  .course .c-body{padding:20px 22px 22px}
+  .course h3{font-family:"Shippori Mincho B1",serif;margin:0 0 4px;font-size:1.15rem}
+  .course .c-meta{font-size:.8rem;color:var(--amber);font-weight:700;letter-spacing:.06em;margin:0 0 12px}
+  .course ol{margin:0;padding-left:1.3em;font-size:.92rem;color:var(--ink-soft)}
+  .course ol b{color:var(--ink)}
+
+  /* ---------- how to go ---------- */
+  .howto{padding:40px 0 6px}
+  .howto-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+  .how{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px}
+  .how h3{font-family:"Shippori Mincho B1",serif;margin:0 0 8px;font-size:1.05rem}
+  .how p{margin:0;font-size:.9rem;color:var(--ink-soft)}
+  .how .h-num{font-family:"Shippori Mincho B1",serif;font-size:1.6rem;color:var(--sea);display:block;line-height:1;margin-bottom:10px}
+
+  footer{margin-top:44px;border-top:1px solid var(--line);padding:22px 0 40px;font-size:.8rem;color:var(--ink-soft)}
+  footer p{margin:0 0 6px}
+
+  @media (max-width:860px){
+    .hero-grid{grid-template-columns:1fr}
+    .below{grid-template-columns:1fr}
+    .detail{position:static}
+    .course-grid{grid-template-columns:1fr}
+    .howto-grid{grid-template-columns:1fr}
+    svg.map text{font-size:17px}
+  }
+
+  /* ---------- site bar / footer nav ---------- */
+  .site-bar{background:#111315;color:#F2F1EE}
+  .site-bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:13px;padding-bottom:13px}
+  .site-logo{font-family:"Italiana",serif;font-size:1.3rem;letter-spacing:.3em;color:#F2F1EE;text-decoration:none;white-space:nowrap}
+  .site-nav{display:flex;align-items:center;gap:22px}
+  .site-nav a{color:#F2F1EE;text-decoration:none;font-size:.85rem;letter-spacing:.14em;font-weight:500}
+  .site-nav a:hover{opacity:.75}
+  .site-nav a.reserve{background:#F2F1EE;color:#111315;padding:7px 18px;border-radius:999px;font-weight:700}
+  .site-nav a.reserve:hover{opacity:.85}
+  .foot-links{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 14px;font-size:.85rem}
+  .foot-links a{font-weight:700}
+  @media (max-width:560px){ .site-logo{font-size:1.05rem;letter-spacing:.2em} .site-nav{gap:14px} }
+</style>
+</head>
+<body>
+<header class="site-bar">
+  <div class="wrap">
+    <a class="site-logo" href="Main.dc.html">VILLA ASAKURA</a>
+    <nav class="site-nav" aria-label="サイト内メニュー">
+      <a href="Access.dc.html">ACCESS</a>
+      <a class="reserve" href="Reserve.dc.html">予約</a>
+    </nav>
+  </div>
+</header>
+
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <p class="kicker">VILLA ASAKURA — RESORT ・ ACCESS</p>
+        <h1>海の家から、<br />瀬戸内ぜんぶへ。
+          <span class="thin">RESORTを起点に、駅・空港・島々・名所までの行き方</span>
+        </h1>
+        <p class="lead">高松市新北町、海に開いた邸宅「RESORT」。駅も港も車で10分、窓から見える島々へも港から船で20〜60分。ここを拠点にすると、瀬戸内の旅は驚くほど小さくまとまります。下の地図で、行き先を押してみてください。</p>
+        <div class="hero-stats">
+          <div class="stat"><b>車 10分</b><span>高松駅・高松港まで</span></div>
+          <div class="stat"><b>車 30分</b><span>高松空港まで</span></div>
+          <div class="stat"><b>船 20〜60分</b><span>高松港から島々へ</span></div>
+        </div>
+      </div>
+      <figure class="hero-photo" style="margin:0">
+        <img src="assets/7fb50395e96c94d1ab5fe7981eb08977.jpg" alt="RESORTのジャグジーから瀬戸内海と島々を望む" />
+      </figure>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="map-section" aria-labelledby="map-title">
+    <div class="wrap">
+      <div class="map-head">
+        <h2 id="map-title">アクセスマップ</h2>
+        <p>RESORT（新北町29-15）を中心とした模式図です。位置関係のイメージで、縮尺は実際とは異なります。</p>
+      </div>
+
+      <div class="filters" role="group" aria-label="行き先の絞り込み">
+        <button class="chip" type="button" data-filter="all" aria-pressed="true">すべて</button>
+        <button class="chip" type="button" data-filter="near" aria-pressed="false">車で30分以内</button>
+        <button class="chip" type="button" data-filter="car" aria-pressed="false">車で行く</button>
+        <button class="chip" type="button" data-filter="island" aria-pressed="false">船で行く島</button>
+      </div>
+
+      <div class="map-shell">
+        <div class="map-scroll">
+          <svg class="map" id="mapSvg" viewBox="0 0 1000 620" role="group" aria-label="RESORTから各行き先への模式図マップ"></svg>
+        </div>
+        <div class="map-foot">
+          <div class="legend">
+            <span><i></i>車のルート</span>
+            <span><i class="sea"></i>船のルート（高松港から）</span>
+          </div>
+          <button class="replay" type="button" id="replayBtn">↻ ルートをもう一度描く</button>
+        </div>
+      </div>
+
+      <section class="photo-stage" id="photoStage" aria-labelledby="photo-title">
+        <div class="photo-head">
+          <h3 id="photo-title">島と屋島を、写真で見る</h3>
+          <p>行き先を選ぶと、その場所の実際の風景がここに大きく出ます。各スポット4〜5枚の写真を、矢印ボタンと下のサムネイルで切り替えられます。写真はすべてフリー素材（Wikimedia Commons）です。</p>
+        </div>
+        <div class="photo-tabs" id="photoTabs" role="group" aria-label="写真で見る行き先"></div>
+        <div class="photo-body">
+          <div class="photo-view">
+            <figure class="photo-figure" id="photoFigure">
+              <div class="photo-main">
+                <img id="photoImg" src="https://commons.wikimedia.org/wiki/Special:FilePath/Megijima_Port_and_Takamatsu_%288760506382%29.jpg?width=1600" alt="女木島の港と集落越しに高松市街を望む風景写真" />
+                <button class="photo-nav prev" id="photoPrev" type="button" aria-label="前の写真">‹</button>
+                <button class="photo-nav next" id="photoNext" type="button" aria-label="次の写真">›</button>
+                <span class="photo-count" id="photoCount"></span>
+              </div>
+              <div class="photo-thumbs" id="photoThumbs" role="group" aria-label="写真の切り替え"></div>
+              <figcaption class="photo-caption"><b id="photoCaption"></b><span id="photoCredit"></span></figcaption>
+            </figure>
+            <div class="photo-empty" id="photoEmpty">島（女木島・男木島・直島・豊島・小豆島）と屋島を選ぶと、<br />ここにその場所の写真が出ます。</div>
+          </div>
+          <div class="photo-side">
+            <h4 id="photoName">女木島</h4>
+            <p class="p-from" id="photoFrom"></p>
+            <p class="p-desc" id="photoDesc"></p>
+            <div class="photo-facts" id="photoFacts"></div>
+            <p class="p-spots-title">見どころ</p>
+            <ul class="p-spots" id="photoSpots"></ul>
+            <p class="photo-note">写真の撮影者とライセンスは、各写真の下とページ末尾にまとめています。</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="below">
+        <aside class="detail" id="detail" aria-live="polite"></aside>
+        <div class="cards" id="cards"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="courses">
+    <div class="wrap">
+      <h2>この近さで組める、1日の過ごし方</h2>
+      <p class="sub" style="color:var(--ink-soft);margin:0 0 20px">所要時間はすべてRESORT発の目安です。船の時刻は季節で変わるため、出発前に各運航会社の時刻表をご確認ください。</p>
+      <div class="course-grid">
+        <article class="course">
+          <img src="assets/586bb789071ef15bdcb2ef01b01f3900.jpg" alt="ヤシの葉ごしに見る瀬戸内海と島影" />
+          <div class="c-body">
+            <h3>直島アート・デイ</h3>
+            <p class="c-meta">島あそび ／ 約7時間</p>
+            <ol>
+              <li><b>9:00</b> RESORT発、車で高松港へ（約10分）</li>
+              <li><b>9:30頃</b> 高速船で直島・宮浦港へ（約30分）</li>
+              <li>地中美術館、ベネッセハウス、家プロジェクトを巡る</li>
+              <li><b>16:00頃</b> 船で高松港へ戻り、夕陽のRESORTへ</li>
+            </ol>
+          </div>
+        </article>
+        <article class="course">
+          <img src="assets/5c4882ab43a3b96e22f1e5cf39cbf10f.jpg" alt="夜、灯りのともるVilla Asakura RESORT" />
+          <div class="c-body">
+            <h3>屋島と栗林、夕景まで</h3>
+            <p class="c-meta">半日ドライブ ／ 約5時間</p>
+            <ol>
+              <li><b>13:00</b> RESORT発、車で屋島へ（約10分）</li>
+              <li>屋島寺と展望台から、瀬戸内と高松の街を一望</li>
+              <li><b>15:30</b> 屋島を出発、栗林公園へ（車で約30分）、大名庭園を散策</li>
+              <li><b>18:00</b> RESORTに戻り、海に沈む夕陽と夜景</li>
+            </ol>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="howto">
+    <div class="wrap">
+      <h2>RESORTへの来かた</h2>
+      <div class="howto-grid">
+        <div class="how">
+          <span class="h-num">01</span>
+          <h3>飛行機で</h3>
+          <p>高松空港から車で約30分。空港リムジンバスで高松駅へ出て、タクシーに乗り換える方法もあります。空港・駅からの送迎（有料・予約制）もご相談ください。</p>
+        </div>
+        <div class="how">
+          <span class="h-num">02</span>
+          <h3>電車で</h3>
+          <p>JR高松駅から車で約10分。最寄りのことでん昭和町駅からは徒歩約24分、バス停「新北町」からは徒歩約7分です。</p>
+        </div>
+        <div class="how">
+          <span class="h-num">03</span>
+          <h3>車で</h3>
+          <p>高松市新北町29-15（4・5階）。専用駐車場があります。島巡りの拠点として、レンタカーでの滞在もおすすめです。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="foot-links"><a href="Main.dc.html">← トップページへ</a><a href="Access.dc.html">アクセスページへ</a></p>
+    <p>Villa Asakura RESORT — 香川県高松市新北町29-15（4・5階）／ 専用駐車場あり ・ 空港・駅送迎（有料・予約制）</p>
+    <p>所要時間の出典：駅・空港までの時間は現ホームページ記載値。フェリーは高松港発の各航路の公表所要時間（直島：高速船約30分／フェリー約50分、豊島：約35分、小豆島・土庄港：約60分、女木島：約20分、男木島：約40分）。いずれも目安で、道路状況・便によって変わります。</p>
+    <p>写真について：すべて Wikimedia Commons で公開されているフリー素材を、各ライセンスの条件に従って使用しています。女木島＝KimonBerlin（CC BY-SA 2.0）、Jyfrite（CC BY-SA 4.0）、屋嶋の仙人（CC BY-SA 4.0）／男木島＝KimonBerlin（CC BY-SA 2.0）、irisgazer（パブリックドメイン）、Tyama99999（CC BY-SA 4.0）／直島＝Fotointheworld（CC BY 3.0・CC BY 4.0）、Joi Ito（CC BY 2.0）、Ludger Heide（CC BY-SA 2.0）／豊島＝Fabimaru（CC BY-SA 4.0）、Kentaro Ohno（CC BY 2.0）、Epiq（CC BY-SA 3.0）、Spaceaero2（CC BY-SA 4.0）／小豆島＝663highland（CC BY 2.5）／屋島＝Photos of Japan（CC0）、KimonBerlin（CC BY-SA 2.0）、そらみみ（CC BY-SA 4.0）、Saigen Jiro（CC0）。各写真の撮影者とライセンスは、写真の下にも表示しています。</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var ORIGIN = "香川県高松市新北町29-15 Villa Asakura RESORT";
+  function dirUrl(name){
+    return "https://www.google.com/maps/dir/?api=1&origin=" +
+      encodeURIComponent(ORIGIN) + "&destination=" + encodeURIComponent(name);
+  }
+  /* 行き先データ */
+  var DESTINATIONS = [
+    { id:"yashima", name:"屋島", sub:"車で約10分", time:"車 約10分", mins:10, kind:"car",
+      tag:"観光地", x:712, y:296, lx:712, ly:262,
+      route:"M560,336 C610,318 660,306 700,298",
+      how:"RESORTから海沿いを東へ、車で約10分。",
+      desc:"標高約280mの溶岩台地。屋島寺や新屋島水族館、展望台「やしまーる」があり、瀬戸内海と高松の街を一望できます。RESORTの窓から見える、あの平たい山です。" },
+    { id:"megijima", name:"女木島", sub:"車10分＋船20分", time:"車10分 ＋ 船20分", mins:30, kind:"island",
+      tag:"島", x:528, y:208, lx:528, ly:180,
+      route:"M474,314 C492,272 508,240 524,214", ferryFrom:"port",
+      how:"車で高松港へ（約10分）、雌雄島海運のフェリーで約20分。",
+      desc:"「鬼ヶ島」の名で知られる島。山頂の大洞窟と展望台が名所で、高松港からいちばん近い島あそびです。春は桜の名所としても知られます。" },
+    { id:"ogijima", name:"男木島", sub:"車10分＋船40分", time:"車10分 ＋ 船40分", mins:50, kind:"island",
+      tag:"島", x:576, y:146, lx:576, ly:118,
+      route:"M474,314 C512,262 548,200 570,154", ferryFrom:"port",
+      how:"車で高松港へ（約10分）、フェリーで女木島を経由して約40分。",
+      desc:"路地と猫の島。瀬戸内国際芸術祭の会場でもあり、豊玉姫神社や灯台へ続く坂道の集落を歩く時間が魅力です。" },
+    { id:"naoshima", name:"直島", sub:"車10分＋船30〜50分", time:"車10分 ＋ 船30〜50分", mins:60, kind:"island",
+      tag:"島・アート", x:288, y:118, lx:288, ly:88,
+      route:"M474,314 C420,238 350,168 296,126", ferryFrom:"port",
+      how:"車で高松港へ（約10分）、四国汽船の高速船で約30分／フェリーで約50分、宮浦港へ。",
+      desc:"地中美術館、ベネッセハウス、家プロジェクト。現代アートの聖地として世界から人が集まる島で、Villa Asakuraの「ART JOURNEY」の舞台でもあります。" },
+    { id:"teshima", name:"豊島", sub:"車10分＋船35分", time:"車10分 ＋ 船35分", mins:45, kind:"island",
+      tag:"島・アート", x:756, y:150, lx:756, ly:120,
+      route:"M474,314 C580,268 680,204 746,158", ferryFrom:"port",
+      how:"車で高松港へ（約10分）、豊島フェリーの高速船で家浦港まで約35分。",
+      desc:"豊島美術館と棚田の島。水滴のような建築の中で、水と光と風を感じる体験はここだけのものです。唐櫃港行きは豊島美術館の休館日に運休します。" },
+    { id:"shodoshima", name:"小豆島", sub:"車10分＋船60分", time:"車10分 ＋ 船60分", mins:70, kind:"island",
+      tag:"島", x:884, y:216, lx:884, ly:186,
+      route:"M474,314 C640,300 790,252 872,222", ferryFrom:"port",
+      how:"車で高松港へ（約10分）、小豆島フェリーで土庄港まで約60分（高速艇は約35分）。",
+      desc:"オリーブと醤油と「二十四の瞳」の島。寒霞渓の渓谷美まで、日帰りでも島内ドライブを楽しめる大きさです。" },
+    { id:"port", name:"高松港", sub:"車で約10分", time:"車 約10分", mins:10, kind:"car",
+      tag:"交通拠点", x:474, y:314, lx:474, ly:284,
+      route:"M560,336 C528,326 500,320 482,316",
+      how:"RESORTから西へ、車で約10分。JR高松駅からも徒歩約5分。",
+      desc:"直島・豊島・小豆島・女木島・男木島への船が発着する、瀬戸内の海の玄関口。島巡りはここから始まります。" },
+    { id:"station", name:"JR高松駅", sub:"車で約10分", time:"車 約10分", mins:10, kind:"car",
+      tag:"交通拠点", x:428, y:352, lx:428, ly:388,
+      route:"M560,336 C512,344 470,350 438,352",
+      how:"RESORTから車で約10分。送迎（有料・予約制）もご相談ください。",
+      desc:"瀬戸大橋線で岡山・本州とつながる四国の玄関駅。駅ビルとサンポート高松が隣接し、到着してすぐ瀬戸内海が見えます。" },
+    { id:"ritsurin", name:"栗林公園", sub:"車で約15分", time:"車 約15分", mins:15, kind:"car",
+      tag:"観光地", x:498, y:452, lx:498, ly:486,
+      route:"M560,336 C540,380 520,416 504,444",
+      how:"RESORTから南へ、車で約15分（JR高松駅からは車で約7分）。",
+      desc:"国の特別名勝に指定された大名庭園。六つの池と十三の築山を巡る「一歩一景」の散策と、南湖を進む和船が楽しめます。" },
+    { id:"airport", name:"高松空港", sub:"車で約30分", time:"車 約30分", mins:30, kind:"car",
+      tag:"交通拠点", x:404, y:528, lx:404, ly:562,
+      route:"M560,336 C500,420 448,478 412,520",
+      how:"RESORTから車で約30分。リムジンバスは高松駅発で約45分。",
+      desc:"東京・沖縄のほか、ソウル・台北・香港など国際線も就航する空の玄関口。空港送迎（有料・予約制）もご相談ください。" },
+    { id:"kotohira", name:"金刀比羅宮", sub:"車で約55分", time:"車 約55分", mins:55, kind:"car",
+      tag:"観光地", x:138, y:540, lx:138, ly:574,
+      route:"M560,336 C420,420 260,486 152,532",
+      how:"RESORTから車で約55分。JRなら高松駅から琴平駅まで約1時間。",
+      desc:"「こんぴらさん」として親しまれる、金刀比羅宮。御本宮まで785段の石段参道と、門前町のうどん巡りが定番です。少し足を伸ばす日の行き先に。" }
+  ];
+  var HOME = { x:560, y:336 };
+
+  var svg = document.getElementById("mapSvg");
+  var NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs){
+    var n = document.createElementNS(NS, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+  /* 海と陸の模式図 */
+  svg.appendChild(el("path",{d:"M0,338 C120,322 240,330 360,318 C470,306 560,322 660,306 C790,290 900,300 1000,286 L1000,620 L0,620 Z", "class":"coast"}));
+  var seaT = el("text",{x:70,y:70,"class":"sea-label"}); seaT.textContent = "瀬 戸 内 海"; svg.appendChild(seaT);
+  var landT = el("text",{x:806,y:596,"class":"land-label"}); landT.textContent = "高松市街 ・ 香川県"; svg.appendChild(landT);
+
+  var routeLayer = el("g",{}), nodeLayer = el("g",{});
+  svg.appendChild(routeLayer); svg.appendChild(nodeLayer);
+
+  var routeEls = {}, nodeEls = {};
+  DESTINATIONS.forEach(function(d){
+    var p = el("path",{d:d.route, "class":"route" + (d.kind==="island" ? " ferry" : ""), "data-id":d.id});
+    routeLayer.appendChild(p); routeEls[d.id] = p;
+    var g = el("g",{"class":"node" + (d.kind==="island" ? " island" : ""), "data-id":d.id, tabindex:"0", role:"button",
+      "aria-label": d.name + " " + d.time});
+    g.appendChild(el("circle",{cx:d.x, cy:d.y, r:9, "class":"pin"}));
+    var t = el("text",{x:d.lx, y:d.ly, "text-anchor":"middle"}); t.textContent = d.name; g.appendChild(t);
+    var s = el("text",{x:d.lx, y:d.ly+17, "text-anchor":"middle", "class":"sub"}); s.textContent = d.sub; g.appendChild(s);
+    nodeLayer.appendChild(g); nodeEls[d.id] = g;
+  });
+  /* RESORT ホームピン */
+  var home = el("g",{"class":"home-pin"});
+  home.appendChild(el("circle",{cx:HOME.x, cy:HOME.y, r:20, "class":"home-ring"}));
+  home.appendChild(el("circle",{cx:HOME.x, cy:HOME.y, r:11, "class":"core", stroke:"#fffdf7", "stroke-width":3}));
+  var ht = el("text",{x:HOME.x, y:HOME.y-24, "text-anchor":"middle",
+    style:"font-size:17px;font-weight:700;fill:var(--amber);paint-order:stroke;stroke:var(--card);stroke-width:4px"});
+  ht.textContent = "RESORT"; home.appendChild(ht);
+  var hs = el("text",{x:HOME.x, y:HOME.y+34, "text-anchor":"middle", "class":"sub",
+    style:"font-size:11px;fill:var(--ink-soft);paint-order:stroke;stroke:var(--card);stroke-width:4px"});
+  hs.textContent = "Villa Asakura ・ 新北町"; home.appendChild(hs);
+  nodeLayer.appendChild(home);
+
+  /* カード生成 */
+  var cardsBox = document.getElementById("cards");
+  var cardEls = {};
+  DESTINATIONS.forEach(function(d){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "card"; b.setAttribute("aria-pressed","false"); b.dataset.id = d.id;
+    b.innerHTML = '<span class="c-top"><h4></h4><span class="c-time"></span></span><p></p><span class="c-tag"></span>';
+    b.querySelector("h4").textContent = d.name;
+    b.querySelector(".c-time").textContent = d.time;
+    b.querySelector("p").textContent = d.how;
+    b.querySelector(".c-tag").textContent = d.tag;
+    cardsBox.appendChild(b); cardEls[d.id] = b;
+  });
+
+  var detail = document.getElementById("detail");
+  var selected = null;
+  function renderDetail(d){
+    detail.innerHTML =
+      '<p class="d-kicker"></p><h3></h3>' +
+      '<p class="d-time"></p><p class="d-how"></p><p class="d-desc"></p>' +
+      '<p class="d-photo" style="display:none"><button type="button">この場所の写真を見る ↓</button></p>' +
+      '<a class="d-link" target="_blank" rel="noopener">Googleマップで経路を見る →</a>';
+    var tWrap = detail.querySelector(".d-photo");
+    if (d && typeof PHOTOS !== "undefined" && PHOTOS[d.id]){
+      tWrap.style.display = "";
+      tWrap.querySelector("button").addEventListener("click", function(){
+        document.getElementById("photoStage").scrollIntoView({behavior:"smooth", block:"start"});
+      });
+    }
+    detail.querySelector(".d-kicker").textContent = d ? ("RESORTから ・ " + d.tag) : "行き先を選んでください";
+    detail.querySelector("h3").textContent = d ? d.name : "地図か下の一覧から";
+    var t = detail.querySelector(".d-time");
+    if (d){ t.innerHTML = ""; t.appendChild(document.createTextNode(d.time)); }
+    else { t.innerHTML = "10<small> 分圏内に、駅・港・島々</small>"; }
+    detail.querySelector(".d-how").textContent = d ? d.how :
+      "ピンを押すと、RESORTからの所要時間と行き方、見どころがここに表示されます。";
+    detail.querySelector(".d-desc").textContent = d ? d.desc :
+      "いちばん近い屋島と高松駅・高松港は車で約10分。島々へも、高松港から船で20〜60分です。";
+    var link = detail.querySelector(".d-link");
+    if (d){ link.href = dirUrl(d.name + " 香川県"); link.style.display = ""; }
+    else { link.style.display = "none"; }
+  }
+  function select(id){
+    selected = id;
+    DESTINATIONS.forEach(function(d){
+      var on = d.id === id;
+      routeEls[d.id].classList.toggle("active", on);
+      routeEls[d.id].classList.toggle("dim", !!id && !on);
+      nodeEls[d.id].classList.toggle("active", on);
+      cardEls[d.id].setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    var d = DESTINATIONS.filter(function(x){ return x.id === id; })[0] || null;
+    renderDetail(d);
+    if (typeof updatePhotoPanel === "function") updatePhotoPanel(d);
+  }
+  Object.keys(nodeEls).forEach(function(id){
+    nodeEls[id].addEventListener("click", function(){ select(id); });
+    nodeEls[id].addEventListener("keydown", function(e){
+      if (e.key === "Enter" || e.key === " "){ e.preventDefault(); select(id); }
+    });
+  });
+  Object.keys(cardEls).forEach(function(id){
+    cardEls[id].addEventListener("click", function(){
+      select(id);
+      if (window.innerWidth <= 860){
+        document.getElementById("detail").scrollIntoView({behavior:"smooth", block:"nearest"});
+      }
+    });
+  });
+
+  /* フィルター */
+  var chips = Array.prototype.slice.call(document.querySelectorAll(".chip"));
+  function applyFilter(f){
+    chips.forEach(function(c){ c.setAttribute("aria-pressed", c.dataset.filter === f ? "true" : "false"); });
+    DESTINATIONS.forEach(function(d){
+      var show = f === "all" || (f === "car" && d.kind === "car") ||
+        (f === "island" && d.kind === "island") || (f === "near" && d.mins <= 30);
+      cardEls[d.id].classList.toggle("is-hidden", !show);
+      nodeEls[d.id].classList.toggle("hidden-node", !show);
+      routeEls[d.id].style.display = show ? "" : "none";
+    });
+    if (selected && cardEls[selected].classList.contains("is-hidden")) select(null);
+  }
+  chips.forEach(function(c){ c.addEventListener("click", function(){ applyFilter(c.dataset.filter); }); });
+
+  /* ルート描画アニメーション */
+  function drawRoutes(){
+    DESTINATIONS.forEach(function(d, i){
+      var p = routeEls[d.id];
+      p.classList.remove("draw");
+      var len = 900;
+      try { len = Math.ceil(p.getTotalLength()); } catch(e){}
+      p.style.setProperty("--len", len);
+      p.style.strokeDasharray = d.kind === "island" ? "" : String(len);
+      if (d.kind === "island"){ p.style.strokeDasharray = "7 7"; }
+      void p.getBoundingClientRect();
+      setTimeout(function(){ p.classList.add("draw"); }, 120 * i);
+    });
+  }
+  var drawn = false;
+  if ("IntersectionObserver" in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting && !drawn){ drawn = true; drawRoutes(); io.disconnect(); }
+      });
+    }, {threshold: .25});
+    io.observe(svg);
+  } else { drawRoutes(); }
+  document.getElementById("replayBtn").addEventListener("click", function(){ drawn = true; drawRoutes(); });
+
+  /* ================= 写真（島×5＋屋島） =================
+     写真はすべて Wikimedia Commons のフリー素材（CCライセンス）。
+     撮影者・ライセンスは各写真データとページ末尾に明記。 */
+  var PHOTOS = {
+    megijima: { photos:[
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/Megijima_Port_and_Takamatsu_%288760506382%29.jpg?width=1600", alt:"女木島の港と集落越しに高松市街を望む風景写真",
+          caption:"女木港の集落越しに、対岸の高松を望む", credit:"Photo: KimonBerlin / CC BY-SA 2.0" },
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/Megijima_island_%286480369857%29.jpg?width=1600", alt:"海に浮かぶ女木島の全景写真。南北の丘と、その間の集落と砂浜",
+          caption:"屋島から見た女木島の全景。南北の丘と、間の集落", credit:"Photo: KimonBerlin / CC BY-SA 2.0" },
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/Grotte_de_Megi-jima.jpg?width=1600", alt:"鬼ヶ島大洞窟の入口と青鬼の像の写真",
+          caption:"鬼ヶ島大洞窟の入口。青鬼が番をする", credit:"Photo: Jyfrite / CC BY-SA 4.0" },
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/20%E4%B8%96%E7%B4%80%E3%81%AE%E5%9B%9E%E6%83%B3.JPG?width=1600", alt:"女木島の港に立つ帆船のオブジェの写真",
+          caption:"港に立つ帆船の作品「20世紀の回想」", credit:"Photo: 屋嶋の仙人 / CC BY-SA 4.0" },
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/Megijima_lighthouse_%286891487128%29.jpg?width=1600", alt:"女木港の防波堤に立つ鬼の石像と、対岸の高松市街の写真",
+          caption:"女木港の防波堤に立つ鬼の像。対岸は高松", credit:"Photo: KimonBerlin / CC BY-SA 2.0" }
+      ],
+      desc:"写真は女木港の集落と、対岸の高松の街並み。RESORTのある本土側は、海を挟んですぐそこです。山頂の鷲ヶ峰には鬼ヶ島大洞窟と展望台があり、春は島全体が桜に包まれます。",
+      facts:[{v:"188m", l:"最高標高（鷲ヶ峰）"}, {v:"鬼ヶ島", l:"別名（桃太郎伝説）"}],
+      spots:[
+        { label:"鷲ヶ峰・鬼ヶ島大洞窟", note:"山頂付近の大洞窟と展望台。鬼が住んだという伝説の舞台" },
+        { label:"女木港", note:"高松港からフェリー約20分で着く、島の玄関口（南端）" },
+        { label:"鬼ヶ島海水浴場", note:"東岸の砂浜。夏は海水浴とキャンプで賑わう" }
+      ]},
+    ogijima: { photos:[
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/Ogijima_3-29_%2826112600104%29.jpg?width=1600", alt:"海から見る男木島の斜面の集落とフェリー",
+          caption:"フェリーから見る、斜面に張りつく男木島の集落", credit:"Photo: KimonBerlin / CC BY-SA 2.0" },
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/A_cat_overlooking_the_village.jpg?width=1600", alt:"集落を見下ろす男木島の猫の写真",
+          caption:"集落を見下ろす、男木島の猫", credit:"Photo: irisgazer / Public domain" },
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/Cats_in_Ogijima.jpg?width=1600", alt:"男木島の路地にいる2匹の猫の写真",
+          caption:"路地で向き合う猫たち", credit:"Photo: Tyama99999 / CC BY-SA 4.0" },
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/Ogicho_from_Toyotamahime_shrine_%286848221496%29.jpg?width=1600", alt:"豊玉姫神社から見下ろす男木島の集落と港の写真",
+          caption:"豊玉姫神社の鳥居越しに、集落と男木港", credit:"Photo: KimonBerlin / CC BY-SA 2.0" }
+      ],
+      desc:"写真はフェリーから見た男木島。港の背後の斜面に集落が張りつき、その路地を猫たちが行き交います。島の稜線の先、北東の端には石造りの灯台が立ちます。",
+      facts:[{v:"約211m", l:"最高標高"}, {v:"猫の島", l:"路地と猫で知られる"}],
+      spots:[
+        { label:"男木港", note:"フェリーの発着場。島の玄関口（南西の先端）" },
+        { label:"豊玉姫神社・集落", note:"港の背後の斜面に広がる集落と、石段の上の神社" },
+        { label:"男木島灯台", note:"北東の先端に立つ石造りの灯台。瀬戸内の航路を見守る" }
+      ]},
+    naoshima: { photos:[
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/Miyanoura_Port_2025.JPG?width=1600", alt:"直島・宮浦港と停泊するフェリーの風景写真",
+          caption:"直島・宮浦港。フェリーが着く、アートの島の玄関口", credit:"Photo: Fotointheworld / CC BY 3.0" },
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/Benesse_House_beach%2C_Naoshima_island_-_Jul_23%2C_2009.jpg?width=1600", alt:"直島の砂浜と、突堤の先にある草間彌生の黄かぼちゃの写真",
+          caption:"ベネッセハウス前の砂浜。突堤の先に黄かぼちゃ", credit:"Photo: Joi Ito / CC BY 2.0" },
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/Naoshima_honmura_port_2025.JPG?width=1600", alt:"直島・本村港と漁船の写真",
+          caption:"本村港。家プロジェクトの集落の玄関口", credit:"Photo: Fotointheworld / CC BY 4.0" },
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/%E7%90%B4%E5%BC%BE%E5%9C%B0%EF%BC%88%E3%81%94%E3%81%9F%E3%82%93%E3%81%A2%EF%BC%89%E6%B5%B7%E6%B0%B4%E6%B5%B4%E5%A0%B4_%E9%B3%A5%E5%B1%85_%E3%81%A8%E3%82%8A%E3%81%84_%E9%A6%99%E5%B7%9D%E7%9C%8C_2017-09-16T16-15-08_Japan_%2837156116610%29.jpg?width=1600", alt:"直島の海辺に立つ石の鳥居の写真",
+          caption:"琴弾地海水浴場に立つ、恵美須神社の鳥居", credit:"Photo: Ludger Heide / CC BY-SA 2.0" }
+      ],
+      desc:"写真は直島の玄関口・宮浦港。船を降りれば、草間彌生の赤かぼちゃが迎えてくれます。地中美術館やベネッセハウス、本村の家プロジェクトへは、港からバスやレンタサイクルで巡ります。",
+      facts:[{v:"約123m", l:"最高標高"}, {v:"アートの島", l:"地中美術館・ベネッセハウス"}],
+      spots:[
+        { label:"宮浦港", note:"高松港から高速船約30分／フェリー約50分。草間彌生の赤かぼちゃが迎える港" },
+        { label:"地中美術館", note:"西の丘に埋め込まれた安藤忠雄の美術館" },
+        { label:"ベネッセハウス", note:"南の丘の上に立つ、泊まれる美術館" },
+        { label:"本村・家プロジェクト", note:"東の集落に点在する、古い家を再生したアート施設群" }
+      ]},
+    teshima: { photos:[
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/Teshima_fields.jpg?width=1600", alt:"豊島の棚田と瀬戸内海の風景写真",
+          caption:"海へ下りていく、豊島の棚田", credit:"Photo: Fabimaru / CC BY-SA 4.0" },
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/Teshima_Art_Museum_exterior_view_201310.jpg?width=1600", alt:"豊島美術館の白いドーム状の建築の写真",
+          caption:"豊島美術館。水滴のような白い建築", credit:"Photo: Kentaro Ohno / CC BY 2.0" },
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/Teshima_Museum_Ryue_Nishizawa_Rei_Naito_1.JPG?width=1600", alt:"棚田と海を背景にした豊島美術館の遠景写真",
+          caption:"棚田の向こうに伏せる豊島美術館", credit:"Photo: Epiq / CC BY-SA 3.0" },
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/Shikoku_kisen_thunder_bird_at_ieura_port.jpg?width=1600", alt:"豊島・家浦港の高速船サンダーバードの写真",
+          caption:"家浦港を行く高速船「サンダーバード」", credit:"Photo: Spaceaero2 / CC BY-SA 4.0" }
+      ],
+      desc:"写真は海へ下りていく豊島の棚田。中央の壇山を背に、唐櫃の斜面に段々の田んぼが広がります。その棚田のそばに、豊島美術館の白い水滴のような建築が伏せています。",
+      facts:[{v:"340m", l:"最高標高（壇山）"}, {v:"棚田", l:"南斜面に広がる段々畑"}],
+      spots:[
+        { label:"家浦港", note:"高松港から高速船約35分。島の玄関口（西端）" },
+        { label:"豊島美術館", note:"南西・唐櫃の棚田のそばに伏せる、水滴のような建築" },
+        { label:"壇山", note:"標高340mの島の最高点。山頂から瀬戸内を一望" },
+        { label:"唐櫃港", note:"北東側の港。豊島美術館へはこちら側からも近い" }
+      ]},
+    shodoshima: { photos:[
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/Shodoshima_Olive_Park_Shodo_Island_Japan07n.jpg?width=1600", alt:"小豆島オリーブ公園の日時計広場から瀬戸内海を望む風景写真",
+          caption:"小豆島オリーブ公園から、瀬戸内海を望む", credit:"Photo: 663highland / CC BY 2.5" },
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/201211Kankakei_Shodoshima_Kagawa_pref_Japan01s3.jpg?width=1600", alt:"寒霞渓の岩峰と紅葉の写真",
+          caption:"寒霞渓の奇岩と紅葉", credit:"Photo: 663highland / CC BY 2.5" },
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/Shodoshima_Olive_Park_Shodo_Island_Japan01s3.jpg?width=1600", alt:"小豆島オリーブ公園の柱廊と花壇の写真",
+          caption:"オリーブ公園の白い柱廊", credit:"Photo: 663highland / CC BY 2.5" },
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/Shodoshima-maru_No.1_Tonosho_Port_Shodo_Island_Kagawa_pref_Japan01bs5.jpg?width=1600", alt:"土庄港のフェリー、第一しょうどしま丸の写真",
+          caption:"土庄港に停泊するフェリー「第一しょうどしま丸」", credit:"Photo: 663highland / CC BY 2.5" }
+      ],
+      desc:"写真は小豆島オリーブ公園の日時計広場から見た瀬戸内海。オリーブの丘の向こうに島々が浮かびます。西の星ヶ城山、東の寒霞渓と、大きな島の中にも見どころが点在します。",
+      facts:[{v:"817m", l:"最高標高（星ヶ城山）"}, {v:"612m", l:"寒霞渓（東の山塊）"}],
+      spots:[
+        { label:"土庄港", note:"高松港からフェリー約60分。島の西の玄関口" },
+        { label:"星ヶ城山", note:"標高817m、島の最高峰（西の山塊）" },
+        { label:"寒霞渓", note:"標高612mの渓谷美。ロープウェイで山頂へ（東の山塊）" },
+        { label:"オリーブ公園", note:"南岸の丘に広がるオリーブの園地" }
+      ]},
+    yashima: { photos:[
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/Takamatsu_pano_from_Yashima.jpg?width=1600", alt:"屋島山頂から見た高松市街と瀬戸内海のパノラマ写真",
+          caption:"屋島山頂から高松市街と瀬戸内海、右手に女木島", credit:"Photo: Photos of Japan / CC0" },
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/Takamatsu_from_Yashima_%288924907949%29.jpg?width=1600", alt:"屋島から見た高松市街と港の夕景写真",
+          caption:"屋島から見下ろす高松港と市街、夕景", credit:"Photo: KimonBerlin / CC BY-SA 2.0" },
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/Mount_Yashima_from_Kasugacho%2C_Takamatsu%2C_Kagawa.JPG?width=1600", alt:"高松市街から見る平らな山頂の屋島の写真",
+          caption:"市街地から見る屋島。平らな山頂が目印", credit:"Photo: そらみみ / CC BY-SA 4.0" },
+        { img:"https://commons.wikimedia.org/wiki/Special:FilePath/Battlefield_of_Yashima.jpg?width=1600", alt:"屋島山頂から東の庵治半島と五色台を望む写真",
+          caption:"山頂から東の眺め。ふもとは古戦場・檀ノ浦", credit:"Photo: Saigen Jiro / CC0" }
+      ],
+      desc:"写真は屋島山頂からのパノラマ。高松の市街と港、瀬戸内海の島々が一望でき、右手には女木島が見えます。RESORTの窓から見える平たい山頂が、この展望の場所です。",
+      facts:[{v:"292m", l:"最高標高（北嶺）"}, {v:"溶岩台地", l:"平らな山頂のメサ地形"}],
+      spots:[
+        { label:"屋島寺", note:"山頂のお寺。四国八十八ヶ所の第八十四番札所" },
+        { label:"やしまーる", note:"山頂の展望施設。瀬戸内海と高松の街を一望" },
+        { label:"新屋島水族館", note:"山頂の西側にある水族館" },
+        { label:"檀ノ浦", note:"北のふもとの古戦場。源平合戦・屋島の戦いの舞台" }
+      ]}
+  };
+
+  var photoTabEls = {};
+  (function(){
+    var box = document.getElementById("photoTabs");
+    Object.keys(PHOTOS).forEach(function(id){
+      var d = DESTINATIONS.filter(function(x){ return x.id === id; })[0];
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "photo-tab"; b.setAttribute("aria-pressed", "false");
+      b.textContent = d ? d.name : id;
+      b.addEventListener("click", function(){ select(id); });
+      box.appendChild(b); photoTabEls[id] = b;
+    });
+  })();
+
+  /* ギャラリー：スポットごとに複数枚を切り替える */
+  var gallery = { id:null, idx:0 };
+  var thumbEls = [];
+  function showPhoto(idx){
+    if (!gallery.id || !PHOTOS[gallery.id]) return;
+    var list = PHOTOS[gallery.id].photos;
+    gallery.idx = ((idx % list.length) + list.length) % list.length;
+    var ph = list[gallery.idx];
+    var img = document.getElementById("photoImg");
+    img.src = ph.img; img.alt = ph.alt;
+    document.getElementById("photoCaption").textContent = ph.caption;
+    document.getElementById("photoCredit").textContent = ph.credit + "（Wikimedia Commons）";
+    document.getElementById("photoCount").textContent = (gallery.idx + 1) + " / " + list.length;
+    thumbEls.forEach(function(t, i){
+      t.setAttribute("aria-pressed", i === gallery.idx ? "true" : "false");
+    });
+  }
+  function buildThumbs(id){
+    var box = document.getElementById("photoThumbs");
+    box.innerHTML = ""; thumbEls = [];
+    PHOTOS[id].photos.forEach(function(ph, i){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "photo-thumb"; b.setAttribute("aria-pressed", "false");
+      b.setAttribute("aria-label", "写真" + (i + 1) + "：" + ph.caption);
+      var im = document.createElement("img");
+      im.src = ph.img.replace("width=1600", "width=320"); im.alt = ""; im.loading = "lazy";
+      b.appendChild(im);
+      b.addEventListener("click", function(){ showPhoto(i); });
+      box.appendChild(b); thumbEls.push(b);
+    });
+  }
+  document.getElementById("photoPrev").addEventListener("click", function(){ showPhoto(gallery.idx - 1); });
+  document.getElementById("photoNext").addEventListener("click", function(){ showPhoto(gallery.idx + 1); });
+
+  function updatePhotoPanel(d){
+    var empty = document.getElementById("photoEmpty");
+    var figure = document.getElementById("photoFigure");
+    Object.keys(photoTabEls).forEach(function(id){
+      photoTabEls[id].setAttribute("aria-pressed", d && d.id === id ? "true" : "false");
+    });
+    var nameEl = document.getElementById("photoName"),
+        fromEl = document.getElementById("photoFrom"),
+        descEl = document.getElementById("photoDesc"),
+        factsEl = document.getElementById("photoFacts"),
+        spotsEl = document.getElementById("photoSpots");
+    if (!d || !PHOTOS[d.id]){
+      empty.classList.add("show");
+      figure.classList.add("hide");
+      gallery.id = null;
+      document.getElementById("photoThumbs").innerHTML = ""; thumbEls = [];
+      nameEl.textContent = d ? d.name : "島と屋島";
+      fromEl.textContent = d ? ("RESORTから " + d.time) : "";
+      descEl.textContent = "この行き先には写真を用意していません。上のボタンから、島と屋島の写真を選んでみてください。";
+      factsEl.innerHTML = "";
+      spotsEl.innerHTML = "";
+      return;
+    }
+    empty.classList.remove("show");
+    figure.classList.remove("hide");
+    var p = PHOTOS[d.id];
+    gallery.id = d.id;
+    buildThumbs(d.id);
+    showPhoto(0);
+    nameEl.textContent = d.name;
+    fromEl.textContent = "RESORTから " + d.time;
+    descEl.textContent = p.desc;
+    factsEl.innerHTML = "";
+    p.facts.forEach(function(f){
+      var div = document.createElement("div");
+      var b = document.createElement("b"); b.textContent = f.v;
+      var sp = document.createElement("span"); sp.textContent = f.l;
+      div.appendChild(b); div.appendChild(sp);
+      factsEl.appendChild(div);
+    });
+    spotsEl.innerHTML = "";
+    p.spots.forEach(function(sp2){
+      var li = document.createElement("li");
+      var b = document.createElement("b"); b.textContent = sp2.label;
+      var spn = document.createElement("span"); spn.textContent = sp2.note;
+      li.appendChild(b); li.appendChild(spn);
+      spotsEl.appendChild(li);
+    });
+  }
+
+  /* 初期表示は女木島（写真つき） */
+  select("megijima");
+})();
+</script>
+</body>
+</html>
